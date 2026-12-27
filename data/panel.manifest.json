@@ -1,0 +1,11 @@
+{
+  "source": "https://data-api.binance.vision/api/v3/",
+  "downloaded_utc": "2026-12-27T12:22:45+00:00",
+  "first_day": "2017-08-17",
+  "last_day": "2026-12-26",
+  "symbols": 803,
+  "still_trading": 541,
+  "delisted_or_halted": 262,
+  "bars": 889734,
+  "sha256": "6304ce8c70efdb5cc25f186fd66d4ace8ef71ee9118b0d1e69f59d7c9f27a30e"
+}

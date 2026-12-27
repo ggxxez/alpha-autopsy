@@ -1,0 +1,144 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Alpha autopsy</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@75..125,400..800&family=JetBrains+Mono:wght@400;600&display=swap">
+<style>
+:root{color-scheme:dark;--bg:#0e0f0d;--panel:#141513;--line:#2c2d29;--ink:#f3f0e7;--mute:#a7a498;--a:#4f9cf0;--b:#e8704a;--grey:#6d6c65;--good:#3fb984;--bad:#f0706b}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Archivo,system-ui,sans-serif;overflow-x:clip}
+main,footer{max-width:1240px;margin:auto;padding:0 max(16px,3vw)}
+h1{font-size:clamp(32px,5.4vw,52px);line-height:1.05;font-weight:750;font-stretch:112%;margin:0 0 14px;text-wrap:balance}
+h2{font-size:20px;line-height:1.25;font-weight:650;margin:0 0 4px;text-wrap:balance}
+p{margin:0;max-width:68ch}.sub{color:var(--mute);font-size:15px}
+.num,td,th{font-family:"JetBrains Mono",ui-monospace,monospace;font-variant-numeric:tabular-nums}
+header{padding:clamp(28px,5vw,60px) 0 clamp(20px,3vw,34px)}
+#fall{border-top:1px solid var(--line)}
+#fall div.r{display:grid;grid-template-columns:minmax(0,17rem) minmax(0,1fr) 5.2rem;gap:18px;align-items:center;padding:11px 0;border-bottom:1px solid var(--line)}
+#fall b{font-weight:600;display:block;line-height:1.25}#fall small{color:var(--mute);font-size:13px;line-height:1.35;display:block}
+#fall i{display:block;height:22px;border-radius:0 4px 4px 0;background:var(--a)}#fall .hot i{background:var(--b)}
+#fall .num{font-size:28px;font-weight:600;text-align:right}
+#checks{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:1px;background:var(--line);border-block:1px solid var(--line);margin:clamp(24px,4vw,44px) 0}
+#checks div{background:var(--bg);padding:14px 14px 16px 0}#checks div+div{padding-left:14px}
+#checks .num{font-size:25px;font-weight:600;display:block;margin:4px 0 0}#checks span{font-size:13px;color:var(--mute);display:block;line-height:1.35}
+#checks em{font-style:normal;font-weight:650;font-size:14px}.ok{color:var(--good)}.no{color:var(--bad)}
+#desk{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:1px;background:var(--line);border:1px solid var(--line)}
+section{background:var(--panel);padding:20px;grid-column:span 3;display:flex;flex-direction:column;gap:12px}
+section.w{grid-column:span 6}section.t{grid-column:span 2}section svg{margin-top:auto}
+svg{display:block;width:100%;overflow:visible}svg text{fill:var(--mute);font:13px Archivo,sans-serif}svg text.k{fill:var(--ink);font-weight:600}
+.row{display:grid;grid-template-columns:7.5rem minmax(0,1fr) 3.4rem;gap:12px;align-items:center;font-size:14px;padding:5px 0}
+.row i{display:block;height:16px;border-radius:0 4px 4px 0;background:var(--a)}.row .num{text-align:right}.wide .row{grid-template-columns:12rem minmax(0,1fr) 3.4rem}#ctl td,#ctl th{padding:6px 4px;background:none;position:static}
+#limits{padding:clamp(32px,5vw,60px) 0;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:28px 48px}
+#limits ul{margin:8px 0 0;padding-left:1.1em}#limits li{margin:0 0 9px;max-width:64ch}
+pre{overflow-x:auto;background:var(--panel);border:1px solid var(--line);padding:14px;font:13px/1.55 "JetBrains Mono",monospace;margin:10px 0}
+details{border-top:1px solid var(--line);padding:4px 0}summary{cursor:pointer;min-height:44px;display:flex;align-items:center;font-weight:600}
+summary:focus-visible{outline:2px solid var(--a);outline-offset:2px}
+.scroll{overflow:auto;max-height:420px}table{border-collapse:collapse;width:100%;font-size:13px}td,th{text-align:right;padding:5px 10px;border-bottom:1px solid var(--line);font-weight:400}
+th{color:var(--mute);position:sticky;top:0;background:var(--bg)}td:first-child,th:first-child{text-align:left}
+footer{color:var(--mute);font-size:14px;padding-block:22px 48px}
+#tip{position:fixed;z-index:9;pointer-events:none;background:#22231f;border:1px solid #45463f;border-radius:4px;padding:7px 10px;font-size:13px;line-height:1.4;max-width:240px;visibility:hidden;white-space:pre-line}
+@media(max-width:860px){section,section.t{grid-column:span 6}#checks{grid-template-columns:repeat(2,minmax(0,1fr))}#checks div,#checks div+div{padding:12px}#checks div:last-child{grid-column:1/-1}#limits{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:600px){#fall div.r{grid-template-columns:minmax(0,1fr) 4.6rem;gap:6px 12px}#fall .bar{grid-column:1/-1;grid-row:2}.wide .row{grid-template-columns:9rem minmax(0,1fr) 3.2rem}#fall .num{font-size:24px}section{padding:16px}}
+</style>
+</head>
+<body>
+<main>
+<header>
+<h1>The best of {{trials}} backtests shows a Sharpe of {{casual}}. The honest pick earned {{holdout}} on new data</h1>
+<p>Weekly long/short crypto strategies that trade among the 30 or 60 most traded of {{tickers}} coins, {{dead}} of them since halted or delisted. The rules were written down before any strategy return was computed. The first four rows each pick the best strategy again; the last two follow the fourth pick. Its 95% holdout interval is {{lo}} to {{hi}}. The {{casual}} strategy itself earned {{casual_oos}} there.</p>
+</header>
+<div id="fall"></div>
+<div id="checks"></div>
+<div id="desk">
+<section class="w"><div><h2>{{burst_x}} of the in-sample log growth came in one {{burst_m}}-month run</h2><p class="sub">Growth of $1, net of 20 bps a trade and 10% a year on shorts, log scale. Buys the coins closest to their 28-day high among the 30 most traded and shorts the furthest, weighted by inverse volatility. Largest drawdown {{dd_is}} before the split, {{dd_oos}} after.</p></div><svg id="eq" role="img" aria-label="Growth of one dollar in the selected strategy, in-sample and holdout"></svg></section>
+<section><div><h2>Luck alone gets the best of 128 to {{luck}}</h2><p class="sub">Best net Sharpe in each of {{worlds}} worlds where a coin flip decides each day's sign, so no rule can have an edge. The average strategy there scores {{null_mean}} after costs, so picking the winner adds {{infl}}.</p></div><svg id="nul" role="img" aria-label="Histogram of the best Sharpe ratio in worlds without skill"></svg></section>
+<section><div><h2>In-sample rank is a weak guide to the holdout</h2><p class="sub">All 128 strategies, net Sharpe. Rank correlation {{rho}}, which {{rho_null}} of coin-flip worlds match. {{pos}} of them had a positive Sharpe in the holdout.</p></div><svg id="sca" role="img" aria-label="Scatter of in-sample against holdout Sharpe for all trials"></svg></section>
+<section class="t"><div><h2>Ignoring dead coins adds {{surv}} points a year to an index</h2><p class="sub">Equal-weight index of the 60 most traded coins, growth of $1, log scale.</p></div><svg id="srv" role="img" aria-label="Index with and without dead coins"></svg></section>
+<section class="t"><div><h2>Trading costs take {{cost_cut}} of the in-sample Sharpe</h2><p class="sub">In-sample Sharpe of the selected strategy by one-way trading cost. Short financing is always charged.</p></div><svg id="cst" role="img" aria-label="Sharpe by trading cost"></svg></section>
+<section class="t"><div><h2>The full bar was too strict for a real edge</h2><p class="sub">Momentum of known strength was planted in coin-flip worlds. Share of 100 worlds that pass, by true Sharpe after costs.</p></div><div id="ctl"></div></section>
+<section><div><h2>Part of the holdout profit was a bet against the market</h2><p class="sub">Holdout Sharpe after removing market exposure. The strategy is dollar neutral, but its beta to the 60-coin index was {{beta}} while that index fell.</p></div><div id="hed"></div></section>
+<section><div><h2>A tempting shortcut turns coin flips into a Sharpe of {{clip6}}</h2><p class="sub">A trend rule on a market where nothing can work. Clipping each day’s profit at a stop and a target invents an edge; trading the same levels on intraday prices does not. Before costs, this project’s engine scores {{own}} on coin-flip versions of the real data.</p></div><div id="clip"></div></section>
+</div>
+<div id="limits">
+<div><h2>What “dead” means here</h2><ul>
+<li>It failed the bar written down in advance. That is not proof that the edge is zero.</li>
+<li>Three years is a short holdout. If the true Sharpe were {{is}}, this check would pass only {{pow_hi}} of the time.</li>
+<li>The overfitting check missed by a hair, {{pbo}} against 0.20, and it depends on two details. With random tie-breaks it averages {{pbo_tie}} and passes {{pbo_pass}} of the time. With the original ranking and 8 to 14 blocks instead of the planned 16 it scores {{pbo_lo}} to {{pbo_hi}} and always fails. The other two failures stay.</li>
+<li>The deflated Sharpe ratio is harsh here because 16 reversal strategies lost badly, which spreads the 128 results apart and raises the hurdle. Using the spread from the coin-flip worlds gives {{dsr_alt}}, which still fails.</li>
+<li>Low-volatility strategies did best in the holdout, up to {{best_oos}}. They were not the ones selected, so that is a hypothesis for new data and not a result.</li>
+</ul></div>
+<div><h2>What the numbers leave out</h2><ul>
+<li>Costs are a flat 20 bps with no market impact, and shorting is a flat 10% a year. There is no borrow data, and smaller coins were probably hard or impossible to short.</li>
+<li>Signals are taken on Sunday, as planned. Other days give {{wd_lo}} to {{wd_hi}} in the holdout.</li>
+<li>The order of the steps affects how much each one is blamed for.</li>
+</ul>
+<h2 style="margin-top:22px">Zero average profit is proved; the luck distribution is simulated</h2>
+<p class="sub">Lean 4, standard axioms only. Before costs, weights that use only past flips earn exactly zero when summed over all paths.</p>
+<pre>theorem sum_profit_eq_zero (r : Fin T → ι → ℝ)
+    (w : Path T → Fin T → ι → ℝ) (hw : Predictable w) :
+    ∑ ε : Path T, profit r w ε = 0</pre></div>
+</div>
+<details><summary>All 128 trials</summary><div class="scroll"><table id="tab"><thead><tr><th>Trial</th><th>In-sample</th><th>Holdout</th></tr></thead><tbody></tbody></table></div></details>
+</main>
+<footer>{{bars}} daily bars, {{d0}} to {{d1}}. Data hash {{hash}}. Derived from Binance market data, CC BY-NC-SA 4.0, not endorsed by Binance. Research code, not investment advice. <a href="https://github.com/MELBKIMT/alpha-autopsy" style="color:var(--ink)">Code and method on GitHub</a></footer>
+<div id="tip" role="status"></div>
+<script type="application/json" id="data">{{json}}</script>
+<script>
+{
+const D=JSON.parse(document.getElementById('data').textContent),$=s=>document.querySelector(s),f=(x,n=2)=>(+x.toFixed(n)<0?'−':'')+Math.abs(x).toFixed(n),pc=x=>Math.round(x*100)+'%';
+const why={'Casual backtest':'Only coins still trading today, no costs, trade at the signal price','Add delisted coins':'Put the failures back in the universe','Trade a day later':'Signal on Sunday’s close, trade on Monday’s','Pay costs':'20 bps a trade, 10% a year on shorts','Subtract luck of best-of-128':'What choosing the best of 128 earns when nothing works','Holdout 2024-26':'Three years never used for choosing'};
+const top=Math.max(...D.waterfall.map(s=>s.sharpe));
+$('#fall').innerHTML=D.waterfall.map((s,i)=>`<div class="r${i>3?' hot':''}"><div><b>${s.step.replace('24-26','24–26')}</b><small>${why[s.step]}</small></div><div class="bar"><i style="width:${Math.max(0,s.sharpe)/top*100}%"></i></div><span class="num">${f(s.sharpe)}</span></div>`).join('');
+$('#checks').innerHTML=D.checks.map(c=>`<div><span>${c.name}</span><span class="num" style="color:var(--ink);font-size:25px">${f(c.value,c.value>10?0:3)}</span><em class="${c.pass?'ok':'no'}">${c.pass?'✓ Pass':'✕ Fail'}</em><span>needs ${c.rule.replace('>=','≥')}</span></div>`).join('');
+$('#ctl').innerHTML='<table><thead><tr><th>True Sharpe</th><th>Luck check</th><th>Four checks</th><th>All five</th></tr></thead><tbody>'+D.gauntlet.map(g=>`<tr><td>${g.edge_bps_per_day?f(g.sharpe_after_costs,1):'No edge'}</td><td>${pc(g.pass_rates.null)}</td><td>${pc(g.all_but_dsr)}</td><td>${pc(g.all_five)}</td></tr>`).join('')+'</tbody></table><p class="sub" style="margin-top:10px">“Four checks” leaves out the deflated Sharpe ratio.</p>';
+const bars=(id,rows,max)=>{$(id).className='wide';$(id).innerHTML=rows.map(([n,v,c])=>`<div class="row"><span>${n}</span><i style="width:${Math.max(0,v)/max*100}%;background:var(--${c})"></i><span class="num">${f(v)}</span></div>`).join('')};
+bars('#hed',D.hedge,Math.max(...D.hedge.map(r=>r[1])));bars('#clip',D.clip,Math.max(...D.clip.map(r=>r[1])));
+$('#tab tbody').innerHTML=[...D.trials].sort((a,b)=>b.is-a.is).map(t=>`<tr><td>${t.name}</td><td>${f(t.is)}</td><td>${f(t.oos)}</td></tr>`).join('');
+
+const tip=$('#tip'),show=(e,s)=>{tip.textContent=s;tip.style.visibility='visible';const w=tip.offsetWidth,h=tip.offsetHeight;tip.style.left=Math.min(innerWidth-w-8,Math.max(8,e.clientX+14))+'px';tip.style.top=Math.max(8,e.clientY-h-12)+'px'},hide=()=>tip.style.visibility='hidden';
+const lin=(a,b,c,d)=>x=>c+(x-a)/(b-a)*(d-c);
+const T=(x,y,s,a='start',k='')=>`<text x="${x}" y="${y}" text-anchor="${a}" class="${k}">${s}</text>`;
+const L=(x1,y1,x2,y2,o='')=>`<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="var(--line)" ${o}/>`;
+const REF='style="stroke:var(--mute)" stroke-width="1.5" stroke-dasharray="6 4"';
+const path=(p,c)=>`<path d="M${p.map(q=>q[0].toFixed(1)+','+q[1].toFixed(1)).join('L')}" fill="none" stroke="${c}" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>`;
+const dot=(x,y,c,r=4.5)=>`<circle cx="${x}" cy="${y}" r="${r}" fill="${c}" stroke="var(--panel)" stroke-width="2"/>`;
+function frame(el,h){const w=el.clientWidth;el.setAttribute('viewBox',`0 0 ${w} ${h}`);el.style.height=h+'px';return w}
+function hover(el,near){el.onpointermove=e=>{const b=el.getBoundingClientRect(),r=near(e.clientX-b.left,e.clientY-b.top);const g=el.querySelector('.cur');if(!r){hide();g&&g.remove();return}
+ (g||el.appendChild(document.createElementNS('http://www.w3.org/2000/svg','g'))).setAttribute('class','cur');el.querySelector('.cur').innerHTML=r.mark;show(e,r.text)};el.onpointerleave=()=>{hide();el.querySelector('.cur')?.remove()}}
+const C=D.curves,ms=d=>Date.parse(d+'T00:00:00Z');
+
+function lines(el,h,dates,S,ticks,right,extra){ // log-scale time lines
+ const w=frame(el,h),t=dates.map(ms),all=S.flatMap(s=>s.y.filter(v=>v!=null)).concat(ticks),x=lin(t[0],t.at(-1),38,w-right),ly=lin(Math.log(Math.min(...all)),Math.log(Math.max(...all)),h-26,14),y=v=>ly(Math.log(v));
+ let o=ticks.map(v=>L(38,y(v),w-right,y(v))+T(32,y(v)+4,'$'+v,'end')).join('');
+ const y0=+dates[0].slice(0,4)+(dates[0].slice(5)>'01-31'?1:0),y1=+dates.at(-1).slice(0,4),st=(w<520&&y1-y0>4)?2:1;
+ for(let a=y0;a<=y1;a+=st)o+=T(Math.max(x(ms(a+'-01-01')),38),h-6,a,'middle');
+ if(extra)o+=extra(x,y,w,h);
+ S.forEach(s=>{const p=s.y.map((v,i)=>v==null?null:[x(t[i]),y(v)]).filter(Boolean);o+=path(p,s.c)+dot(...p.at(-1),s.c)+(s.label?T(p.at(-1)[0]+9,p.at(-1)[1]+4+(s.dy||0),s.label,'start','k'):'')});
+ el.innerHTML=o;
+ hover(el,px=>{let i=0,b=1e18;t.forEach((v,j)=>{const d=Math.abs(x(v)-px);if(d<b)b=d,i=j});return{mark:L(x(t[i]),14,x(t[i]),h-26,'style="stroke:var(--mute)"')+S.filter(s=>s.y[i]!=null).map(s=>dot(x(t[i]),y(s.y[i]),s.c)).join(''),text:dates[i]+S.filter(s=>s.y[i]!=null).map(s=>`\n${s.name}: $${s.y[i].toFixed(2)}`).join('')}});
+}
+const nI=C.is.length,end=C.is.at(-1),eqD=C.is_dates.concat(C.oos_dates),eqI=C.is.concat(C.oos.map(()=>null)),eqO=C.is.map((v,i)=>i==nI-1?v:null).concat(C.oos.map(v=>v*end));
+function eq(){lines($('#eq'),300,eqD,[{y:eqI,c:'var(--a)',name:'In-sample'},{y:eqO,c:'var(--b)',name:'Holdout'}],[1,2,4,8],16,(x,y,w,h)=>{const s=x(ms('2024-01-01'));return L(s,14,s,h-26,REF)+T(s-8,24,'Chosen here','end','k')+T(s+8,h-38,'Holdout','start','k')})}
+function srv(){lines($('#srv'),250,C.index_dates,[{y:C.index_survivors,c:'var(--b)',name:'Survivors only',label:'Survivors'},{y:C.index_all,c:'var(--a)',name:'All coins',label:'All coins'}],[.5,1,2,5,10],76)}
+function nul(){const el=$('#nul'),h=260,w=frame(el,h),B=D.null.best,obs=D.selected.is_sharpe,lo=-.8,hi=1.8,k=26,bin=Array(k).fill(0);B.forEach(v=>bin[Math.min(k-1,Math.max(0,Math.floor((v-lo)/(hi-lo)*k)))]++);
+ const x=lin(lo,hi,8,w-8),m=Math.max(...bin),y=lin(0,m,h-28,46),bw=(w-16)/k;
+ let o=bin.map((n,i)=>n?`<rect x="${x(lo+i*(hi-lo)/k)+1}" y="${y(n)}" width="${bw-2}" height="${h-28-y(n)}" rx="2" fill="var(--grey)"/>`:'').join('')+L(8,h-28,w-8,h-28);
+ [-.5,0,.5,1,1.5].forEach(v=>o+=T(x(v),h-8,f(v,1),'middle'));
+ const q=x(D.null.threshold95),s=x(obs);o+=L(q,46,q,h-28,REF)+T(q,36,`95th percentile ${f(D.null.threshold95)}`,'middle')+L(s,62,s,h-28,'style="stroke:var(--a)" stroke-width="2"')+dot(s,62,'var(--a)')+T(s,52,`Ours ${f(obs)}`,'middle','k');
+ el.innerHTML=o;hover(el,px=>{const i=Math.floor((px-8)/bw);if(i<0||i>=k)return;const a=lo+i*(hi-lo)/k;return{mark:'',text:`Best Sharpe ${f(a,1)} to ${f(a+.1,1)}\n${bin[i]} of ${B.length} worlds`}})}
+function sca(){const el=$('#sca'),h=260,w=frame(el,h),x=lin(-1.8,2.2,34,w-12),y=lin(-2.2,2.1,h-28,26);let o='';
+ [-2,-1,0,1,2].forEach(v=>o+=L(34,y(v),w-12,y(v),v?'':'style="stroke:var(--grey)"')+T(28,y(v)+4,f(v,0),'end'));[-1,0,1,2].forEach(v=>o+=L(x(v),26,x(v),h-28,v?'':'style="stroke:var(--grey)"')+T(x(v),h-10,f(v,0),'middle'));
+ const best=[...D.trials].sort((a,b)=>b.oos-a.oos)[0],me=D.trials.find(t=>t.name==D.selected.trial);
+ D.trials.forEach(t=>o+=dot(x(t.is),y(t.oos),'var(--grey)',5));
+ o+=dot(x(me.is),y(me.oos),'var(--a)',6.5)+T(x(me.is)+11,y(me.oos)+4,'Selected','start','k')+dot(x(best.is),y(best.oos),'var(--b)',6.5)+T(x(best.is)-11,y(best.oos)+4,'Best holdout','end','k')+T(w-12,h-34,'In-sample →','end')+T(12,12,'Holdout ↑');
+ el.innerHTML=o;hover(el,(px,py)=>{let b=400,r;D.trials.forEach(t=>{const d=(x(t.is)-px)**2+(y(t.oos)-py)**2;if(d<b)b=d,r=t});return r&&{mark:`<circle cx="${x(r.is)}" cy="${y(r.oos)}" r="9" fill="none" stroke="var(--ink)" stroke-width="1.5"/>`,text:`${r.name}\nIn-sample ${f(r.is)}\nHoldout ${f(r.oos)}`}})}
+function cst(){const el=$('#cst'),h=250,w=frame(el,h),P=D.cost_curve,x=lin(0,100,34,w-14),y=lin(-.1,1.8,h-28,12);let o='';[0,.5,1,1.5].forEach(v=>o+=L(34,y(v),w-14,y(v))+T(28,y(v)+4,f(v,1),'end'));[0,25,50,75,100].forEach(v=>o+=T(x(v),h-8,v+(v==100?' bps':''),v==100?'end':'middle'));
+ const a=P.find(p=>p.bps==20);o+=path(P.map(p=>[x(p.bps),y(p.sharpe)]),'var(--a)')+dot(x(20),y(a.sharpe),'var(--a)',6)+T(x(20)+10,y(a.sharpe)-6,`Assumed: ${f(a.sharpe)}`,'start','k');
+ el.innerHTML=o;hover(el,px=>{const p=P.reduce((m,q)=>Math.abs(x(q.bps)-px)<Math.abs(x(m.bps)-px)?q:m);return{mark:dot(x(p.bps),y(p.sharpe),'var(--a)'),text:`${p.bps} bps a trade\nSharpe ${f(p.sharpe)}`}})}
+for(const [id,draw] of [['#eq',eq],['#nul',nul],['#sca',sca],['#srv',srv],['#cst',cst]]){let last=0;const ro=new ResizeObserver(()=>{const w=$(id).clientWidth;if(w!==last){last=w;draw()}});ro.observe($(id));draw()}
+}
+</script>
+</body>
+</html>

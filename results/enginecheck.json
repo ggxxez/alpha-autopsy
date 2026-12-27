@@ -1,0 +1,61 @@
+{
+ "own_engine": {
+  "trials": 128,
+  "worlds": 800,
+  "mean": -0.003,
+  "se": 0.009
+ },
+ "stop_loss_shortcut": [
+  {
+   "leverage": 1,
+   "no_stop": {
+    "mean": -0.0,
+    "se": 0.01
+   },
+   "daily_clip": {
+    "mean": 1.64,
+    "se": 0.011
+   },
+   "intraday_stop": {
+    "mean": -0.01,
+    "se": 0.01
+   }
+  },
+  {
+   "leverage": 3,
+   "no_stop": {
+    "mean": -0.0,
+    "se": 0.01
+   },
+   "daily_clip": {
+    "mean": 3.43,
+    "se": 0.01
+   },
+   "intraday_stop": {
+    "mean": -0.02,
+    "se": 0.01
+   }
+  },
+  {
+   "leverage": 6,
+   "no_stop": {
+    "mean": -0.0,
+    "se": 0.01
+   },
+   "daily_clip": {
+    "mean": 4.11,
+    "se": 0.01
+   },
+   "intraday_stop": {
+    "mean": -0.01,
+    "se": 0.01
+   }
+  }
+ ],
+ "setup": {
+  "worlds": 2000,
+  "days": 1256,
+  "stop_vol": 1.0,
+  "target_vol": 2.0
+ }
+}
